@@ -449,6 +449,51 @@
           </div>
         </div>
 
+        <!-- Registration, Birth Date, Gender & Breeding -->
+        <div class="space-y-3 border-t border-sand pt-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-saddle">Registration &amp; Breeding Details</h3>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="registeredNameInput" class="block text-xs font-medium text-ink mb-1">Registered Name</label>
+              <input id="registeredNameInput" type="text" placeholder="e.g., High Rolling Copper" class="w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm text-ink focus:border-saddle focus:outline-none focus:ring-2 focus:ring-saddle/15" />
+            </div>
+            <div>
+              <label for="registrationNumberInput" class="block text-xs font-medium text-ink mb-1">Registration Number</label>
+              <input id="registrationNumberInput" type="text" placeholder="e.g., AQHA #5948210" class="w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm text-ink focus:border-saddle focus:outline-none focus:ring-2 focus:ring-saddle/15" />
+            </div>
+            <div>
+              <label for="birthDateInput" class="block text-xs font-medium text-ink mb-1">Birth Date</label>
+              <input id="birthDateInput" type="date" class="w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm text-ink focus:border-saddle focus:outline-none focus:ring-2 focus:ring-saddle/15" />
+            </div>
+            <div>
+              <label for="genderInput" class="block text-xs font-medium text-ink mb-1">Gender</label>
+              <select id="genderInput" class="w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm text-ink focus:border-saddle focus:outline-none focus:ring-2 focus:ring-saddle/15">
+                <option value="">Select gender...</option>
+                <option value="Mare">Mare</option>
+                <option value="Stud">Stud</option>
+                <option value="Gelding">Gelding</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="mareBreedingWrap" class="hidden rounded-xl border border-sand bg-parchment/80 p-3.5 space-y-3">
+            <label class="flex items-center gap-2 text-sm font-semibold text-ink cursor-pointer">
+              <input id="isBredInput" type="checkbox" class="h-4 w-4 rounded accent-[#6B3F24]" />
+              Mare is Bred
+            </label>
+            <div id="breedingDatesWrap" class="hidden grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="breedingDateInput" class="block text-xs font-medium text-ink mb-1">Breeding Date</label>
+                <input id="breedingDateInput" type="date" class="w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm text-ink focus:border-saddle focus:outline-none focus:ring-2 focus:ring-saddle/15" />
+              </div>
+              <div>
+                <label for="dueDateInput" class="block text-xs font-medium text-ink mb-1">Due Date <span class="text-muted font-normal">(auto +340d if blank)</span></label>
+                <input id="dueDateInput" type="date" class="w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm text-ink focus:border-saddle focus:outline-none focus:ring-2 focus:ring-saddle/15" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Care: Shoeing, Worming, Meds, Supplements, Vet & Expenses -->
         <div class="space-y-3 border-t border-sand pt-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -778,6 +823,13 @@
           id: h.id,
           horseCategory: h.horseCategory === 'personal' ? 'personal' : 'training',
           horseName: h.horseName,
+          registeredName: h.registeredName || '',
+          registrationNumber: h.registrationNumber || '',
+          birthDate: h.birthDate || '',
+          gender: h.gender || '',
+          isBred: Boolean(h.gender === 'Mare' && h.isBred),
+          breedingDate: (h.gender === 'Mare' && h.isBred) ? (h.breedingDate || '') : '',
+          dueDate: (h.gender === 'Mare' && h.isBred) ? (h.dueDate || '') : '',
           ownerName: h.ownerName,
           status: h.horseCategory === 'personal' ? 'Personal' : (h.dateOut ? 'Checked Out' : 'In Training'),
           dateIn: h.dateIn || '',
@@ -855,6 +907,13 @@
         return {
           ...h,
           horseCategory: h.horseCategory === 'personal' ? 'personal' : 'training',
+          registeredName: h.registeredName || '',
+          registrationNumber: h.registrationNumber || '',
+          birthDate: h.birthDate || '',
+          gender: h.gender || '',
+          isBred: Boolean(h.gender === 'Mare' && h.isBred),
+          breedingDate: (h.gender === 'Mare' && h.isBred) ? (h.breedingDate || '') : '',
+          dueDate: (h.gender === 'Mare' && h.isBred) ? (h.dueDate || '') : '',
           shoeingCost: Number(h.shoeingCost) || 0,
           wormingCost: Number(h.wormingCost) || 0,
           medicationCost: Number(h.medicationCost) || 0,
@@ -932,6 +991,28 @@
         const d = parseLocalDate(iso);
         if (!d) return '—';
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function calculateAgeLabel(birthIso) {
+        const b = parseLocalDate(birthIso);
+        if (!b) return '';
+        const now = parseLocalDate(todayISO());
+        if (!now || b > now) return '';
+        let years = now.getFullYear() - b.getFullYear();
+        const m = now.getMonth() - b.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < b.getDate())) years--;
+        if (years < 1) return '<1 yr';
+        return years === 1 ? '1 yr' : `${years} yrs`;
+      }
+
+      function addDaysISO(iso, days) {
+        const d = parseLocalDate(iso);
+        if (!d) return '';
+        d.setDate(d.getDate() + days);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
       }
 
       function formatCurrency(val) {
@@ -1032,6 +1113,10 @@
           if (!q) return true;
           const haystack = [
             h.horseName,
+            h.registeredName,
+            h.registrationNumber,
+            h.gender,
+            h.isBred ? 'bred' : '',
             h.ownerName,
             h.horseCategory,
             h.vetName,
@@ -1223,7 +1308,12 @@
                 <div class="flex flex-1 flex-col p-4 space-y-3.5">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 cursor-pointer" data-action="view" data-id="${escapeHtml(h.id)}">
-                      <h2 class="truncate text-lg font-bold text-ink group-hover:text-saddle transition">${escapeHtml(h.horseName)}</h2>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <h2 class="truncate text-lg font-bold text-ink group-hover:text-saddle transition">${escapeHtml(h.horseName)}</h2>
+                        ${h.gender ? `<span class="rounded-md bg-linen px-1.5 py-0.5 text-[10px] font-semibold text-muted">${escapeHtml(h.gender)}</span>` : ''}
+                        ${h.gender === 'Mare' && h.isBred ? `<span class="rounded-md bg-rose-50 border border-rose-200 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">Bred</span>` : ''}
+                      </div>
+                      ${(h.registeredName || h.registrationNumber) ? `<p class="truncate text-[11px] text-muted">${escapeHtml(h.registeredName)}${h.registeredName && h.registrationNumber ? ' · ' : ''}${h.registrationNumber ? `#${escapeHtml(h.registrationNumber)}` : ''}</p>` : ''}
                       <p class="truncate text-sm text-muted">${isPersonal ? 'Personal Horse' : `Owner: <span class="font-medium text-ink">${escapeHtml(h.ownerName)}</span>`}</p>
                     </div>
                     <span class="shrink-0 rounded-lg bg-parchment border border-sand px-2 py-1 text-xs font-medium text-muted">
@@ -1231,6 +1321,14 @@
                     </span>
                   </div>
 
+                  ${
+                    h.gender === 'Mare' && h.isBred && (h.breedingDate || h.dueDate)
+                      ? `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-1.5 text-[11px] text-rose-800">
+                           <span><span class="font-semibold">Bred:</span> ${h.breedingDate ? formatDate(h.breedingDate) : '—'}</span>
+                           <span><span class="font-semibold">Due:</span> ${h.dueDate ? formatDate(h.dueDate) : '—'}</span>
+                         </div>`
+                      : ''
+                  }
                   <div class="flex items-center justify-between rounded-xl bg-parchment px-3 py-2 text-xs">
                     <div>
                       <span class="text-muted">${isPersonal ? 'Logged:' : 'In:'}</span>
@@ -1345,7 +1443,7 @@
                     </div>
                     <div>
                       <div class="font-semibold text-ink group-hover:text-saddle">${escapeHtml(h.horseName)}</div>
-                      <div class="text-[11px] font-semibold ${isPersonal ? 'text-indigo-700' : isActive ? 'text-sage' : 'text-muted'}">${isPersonal ? 'Personal Horse' : isActive ? 'In Training' : 'Checked Out'}</div>
+                      <div class="text-[11px] font-semibold ${isPersonal ? 'text-indigo-700' : isActive ? 'text-sage' : 'text-muted'}">${isPersonal ? 'Personal Horse' : isActive ? 'In Training' : 'Checked Out'}${h.gender ? ` · ${escapeHtml(h.gender)}` : ''}${h.gender === 'Mare' && h.isBred ? ' (Bred)' : ''}</div>
                     </div>
                   </button>
                 </td>
@@ -1440,6 +1538,20 @@
               <div>
                 <div class="text-xs font-semibold uppercase tracking-wide text-muted">Owner</div>
                 <div class="text-lg font-bold text-ink">${escapeHtml(h.ownerName)}</div>
+                ${(h.registeredName || h.registrationNumber || h.gender || h.birthDate)
+                  ? `<div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-xl bg-linen/60 border border-sand px-3 py-2 text-xs">
+                       ${h.registeredName ? `<div><span class="text-muted block text-[10px] uppercase">Registered Name</span><span class="font-semibold text-ink">${escapeHtml(h.registeredName)}</span></div>` : ''}
+                       ${h.registrationNumber ? `<div><span class="text-muted block text-[10px] uppercase">Reg #</span><span class="font-semibold text-ink">${escapeHtml(h.registrationNumber)}</span></div>` : ''}
+                       ${h.gender ? `<div><span class="text-muted block text-[10px] uppercase">Gender</span><span class="font-semibold text-ink">${escapeHtml(h.gender)}${h.gender === 'Mare' && h.isBred ? ' (Bred)' : ''}</span></div>` : ''}
+                       ${h.birthDate ? `<div><span class="text-muted block text-[10px] uppercase">Birth Date</span><span class="font-semibold text-ink">${formatDate(h.birthDate)}${calculateAgeLabel(h.birthDate) ? ` · ${calculateAgeLabel(h.birthDate)}` : ''}</span></div>` : ''}
+                     </div>`
+                  : ''}
+                ${h.gender === 'Mare' && h.isBred
+                  ? `<div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+                       <span><span class="font-semibold">Breeding Date:</span> ${h.breedingDate ? formatDate(h.breedingDate) : 'Not entered'}</span>
+                       <span><span class="font-semibold">Due Date:</span> ${h.dueDate ? formatDate(h.dueDate) : 'Not entered'}</span>
+                     </div>`
+                  : ''}
               </div>
               <div class="grid grid-cols-2 gap-3 rounded-xl bg-parchment border border-sand p-3 text-sm">
                 <div>
@@ -1574,6 +1686,14 @@
         document.getElementById('ownerNameInput').value = editing ? editing.ownerName : (defaultCat === 'personal' ? 'Personal' : '');
         document.getElementById('dateInInput').value = editing ? editing.dateIn : todayISO();
         document.getElementById('dateOutInput').value = editing ? (editing.dateOut || '') : '';
+        document.getElementById('registeredNameInput').value = editing ? (editing.registeredName || '') : '';
+        document.getElementById('registrationNumberInput').value = editing ? (editing.registrationNumber || '') : '';
+        document.getElementById('birthDateInput').value = editing ? (editing.birthDate || '') : '';
+        document.getElementById('genderInput').value = editing ? (editing.gender || '') : '';
+        document.getElementById('isBredInput').checked = Boolean(editing && editing.gender === 'Mare' && editing.isBred);
+        document.getElementById('breedingDateInput').value = editing ? (editing.breedingDate || '') : '';
+        document.getElementById('dueDateInput').value = editing ? (editing.dueDate || '') : '';
+        syncBreedingFormUI();
         document.getElementById('shoeingDateInput').value = editing ? (editing.shoeingDate || '') : '';
         document.getElementById('shoeingCostInput').value = editing ? (editing.shoeingCost || '') : '';
         document.getElementById('wormingDateInput').value = editing ? (editing.wormingDate || '') : '';
@@ -1610,6 +1730,20 @@
         document.getElementById('billingOptionalNote').classList.toggle('hidden', !isPersonal);
         if (isPersonal && !document.getElementById('ownerNameInput').value.trim()) {
           document.getElementById('ownerNameInput').value = 'Personal';
+        }
+      }
+
+      function syncBreedingFormUI() {
+        const isMare = document.getElementById('genderInput').value === 'Mare';
+        const mareWrap = document.getElementById('mareBreedingWrap');
+        const isBred = document.getElementById('isBredInput').checked;
+        const datesWrap = document.getElementById('breedingDatesWrap');
+        mareWrap.classList.toggle('hidden', !isMare);
+        if (!isMare) {
+          document.getElementById('isBredInput').checked = false;
+          datesWrap.classList.add('hidden');
+        } else {
+          datesWrap.classList.toggle('hidden', !isBred);
         }
       }
 
@@ -1776,6 +1910,13 @@
         const headers = [
           'Category',
           'Horse Name',
+          'Registered Name',
+          'Registration Number',
+          'Birth Date',
+          'Gender',
+          'Bred',
+          'Breeding Date',
+          'Due Date',
           'Owner Name',
           'Date In',
           'Date Out',
@@ -1800,6 +1941,13 @@
           [
             h.horseCategory === 'personal' ? 'Personal' : 'Training',
             h.horseName,
+            h.registeredName || '',
+            h.registrationNumber || '',
+            h.birthDate || '',
+            h.gender || '',
+            (h.gender === 'Mare' && h.isBred) ? 'Yes' : 'No',
+            (h.gender === 'Mare' && h.isBred) ? (h.breedingDate || '') : '',
+            (h.gender === 'Mare' && h.isBred) ? (h.dueDate || '') : '',
             h.ownerName,
             h.dateIn,
             h.dateOut || '',
@@ -1894,6 +2042,14 @@
 
       document.getElementById('catTrainingRadio').addEventListener('change', syncCategoryFormUI);
       document.getElementById('catPersonalRadio').addEventListener('change', syncCategoryFormUI);
+      document.getElementById('genderInput').addEventListener('change', syncBreedingFormUI);
+      document.getElementById('isBredInput').addEventListener('change', syncBreedingFormUI);
+      document.getElementById('breedingDateInput').addEventListener('change', (e) => {
+        const dueEl = document.getElementById('dueDateInput');
+        if (e.target.value && !dueEl.value) {
+          dueEl.value = addDaysISO(e.target.value, 340);
+        }
+      });
       document.querySelectorAll('.expense-input').forEach((el) => {
         el.addEventListener('input', updateFormExpensesTotal);
       });
@@ -2056,6 +2212,13 @@
           id: existingId || `h-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
           horseCategory: isPersonal ? 'personal' : 'training',
           horseName,
+          registeredName: document.getElementById('registeredNameInput').value.trim(),
+          registrationNumber: document.getElementById('registrationNumberInput').value.trim(),
+          birthDate: document.getElementById('birthDateInput').value,
+          gender: document.getElementById('genderInput').value,
+          isBred: document.getElementById('genderInput').value === 'Mare' && document.getElementById('isBredInput').checked,
+          breedingDate: (document.getElementById('genderInput').value === 'Mare' && document.getElementById('isBredInput').checked) ? document.getElementById('breedingDateInput').value : '',
+          dueDate: (document.getElementById('genderInput').value === 'Mare' && document.getElementById('isBredInput').checked) ? document.getElementById('dueDateInput').value : '',
           ownerName,
           photo: pendingPhotoDataUrl,
           dateIn,
